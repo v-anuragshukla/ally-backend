@@ -106,7 +106,11 @@ function Set-Secrets($kvName, $vars) {
             try { az keyvault secret show --vault-name $vaultName --name $normalizedName -o none 2>$null; $normalizedExists = $true } catch { $normalizedExists = $false }
             if (-not $normalizedExists) {
                 Write-Host "Migrating legacy secret name $legacyName -> $normalizedName"
-                try { az keyvault secret set --vault-name $vaultName --name $normalizedName --value $legacyVal | Out-Null } catch { Write-Host "[ERR ] Migration failed for $legacyName: $($_.Exception.Message)" -ForegroundColor Red }
+                try {
+                    az keyvault secret set --vault-name $vaultName --name $normalizedName --value $legacyVal | Out-Null
+                } catch {
+                    Write-Host ("[ERR ] Migration failed for {0}: {1}" -f $legacyName, $_.Exception.Message) -ForegroundColor Red
+                }
             }
         }
     }
@@ -124,7 +128,7 @@ function Set-Secrets($kvName, $vars) {
                 az keyvault secret set --vault-name $kvName --name $normalizedName --value $vars[$k] | Out-Null
             } catch {
                 $hadErrors = $true
-                Write-Host "[ERR ] Failed to set secret $k ($normalizedName): $($_.Exception.Message)" -ForegroundColor Red
+                Write-Host ("[ERR ] Failed to set secret {0} ({1}): {2}" -f $k, $normalizedName, $_.Exception.Message) -ForegroundColor Red
             }
         }
     }
