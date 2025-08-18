@@ -40,6 +40,7 @@ $payload = @{
     language     = $Language
     filename     = $Filename
 } | ConvertTo-Json -Depth 4
+Info $payload
 try {
     $scoreResp = Invoke-RestMethod -Uri "$BaseUrl/score" -Method Post -ContentType 'application/json' -Body $payload
     Info "/score endpoint response:"
@@ -47,3 +48,4 @@ try {
 } catch {
     Err "Failed to call /score endpoint: $_"
 }
+Info $payload

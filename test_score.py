@@ -20,6 +20,7 @@ def main():
     parser.add_argument("--filename", required=True, help="Filename context")
     parser.add_argument("--chat-history", dest="chat_history", action="append", default=[], help="Add a chat history turn (plain text); may repeat")
     parser.add_argument("--url", default=DEFAULT_URL, help="Full /score endpoint URL (optional)")
+    parser.add_argument("--output", help="Write output JSON to this file (optional)")
     args = parser.parse_args()
 
     body = {
@@ -41,7 +42,18 @@ def main():
         raise SystemExit(1)
 
     data = resp.json()
-    print(json.dumps(data, ensure_ascii=False))
+    output_json = json.dumps(data, ensure_ascii=False, indent=2)
+
+    if args.output:
+        try:
+            with open(args.output, "w", encoding="utf-8") as f:
+                f.write(output_json)
+            print(f"Output written to {args.output}")
+        except Exception as e:
+            print(f"Failed to write output file: {e}")
+            raise SystemExit(1)
+    else:
+        print(output_json)
 
     if 'answer' not in data:
         raise SystemExit("Response missing 'answer' field")
