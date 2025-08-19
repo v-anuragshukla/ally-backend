@@ -1,8 +1,8 @@
 {
   "answer": {
-    "Answer": "The term of the agreement was not explicitly covered in the search results.",
-    "AnswerSource": "Not available in the provided paragraphs.",
-    "MarkedText": "Not explicitly covered",
+    "Answer": "The term \"tiger\" does not appear in the provided context.",
+    "AnswerSource": "",
+    "MarkedText": "",
     "SearchResults": [
       {
         "title": "This Mutual Confidential Disclosure Agreement (hereinafter referred to...",
@@ -14,14 +14,11 @@
         ]
       },
       {
-        "title": "In connection with the conclusion of the Agreement,...",
-        "summary": "In connection with the conclusion of the Agreement, the Parties, as controllers of personal data, will make personal data of the following persons available to each other:\n\nrepresentatives signing the Agreement,\n\nemployees or associates of the Parties involved in the performance of the Agreement.",
+        "title": "NOW THEREFORE, in reliance upon and in consideration...",
+        "summary": "NOW THEREFORE, in reliance upon and in consideration of the following undertakings, the parties agree as follows:.",
         "keyphrases": [
-          "agreement",
-          "party",
           "parties",
-          "obligation",
-          "clause"
+          "therefore"
         ]
       },
       {
