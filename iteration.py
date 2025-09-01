@@ -67,9 +67,29 @@ def iterative_tool(filename: str, language: str) -> object:
     for policy_id in sorted(unused_policies):
         # get_policyinfo(endpoint, policy_index, key) signature is different in our code
         policy_info = get_policyinfo(policy_id, search_endpoint, policy_index, search_key)
+        if not policy_info:
+            logging.warning(f"No policy info found for ID {policy_id}")
+            result_list.append({"Title": f"Policy {policy_id}", "summary": "N/A"})
+            continue
+
+        # Try common field names in order of preference
+        summary_val = (
+            policy_info.get("summary")
+            or policy_info.get("Summary")
+            or policy_info.get("description")
+            or policy_info.get("instruction")  # often present in current index
+        )
+
+        if summary_val is None:
+            logging.debug(
+                "Policy %s missing 'summary'/'Summary'/'description'; keys present: %s",
+                policy_id,
+                list(policy_info.keys()),
+            )
+
         result_list.append({
-            "Title": policy_info.get("title", "N/A"),
-            "summary": policy_info.get("summary", "N/A") if policy_info else "N/A"
+            "Title": policy_info.get("title") or policy_info.get("Title", "N/A"),
+            "summary": summary_val if summary_val is not None else "N/A",
         })
 
     return result_list

@@ -76,16 +76,40 @@ def summary_tool(filename: str) -> List[dict]:
     return out_list
 
 
-def get_policyinfo(policyid: int, endpoint: str, policy_index: str, key: str) -> Optional[dict]:
+def get_policyinfo(policyid: int | str, endpoint: str, policy_index: str, key: str) -> Optional[dict]:
+    """Lookup a policy document by its identifier.
 
-    search_client = SearchClient(endpoint, policy_index, AzureKeyCredential(key))
-    results = search_client.search(
-        filter=f"PolicyId eq '{policyid}'",
-        select="id,title,instruction,tags,severity"
-    )
+    Many indexes use 'id' as the key field; some may have a separate 'PolicyId'.
+    Try both, and handle numeric vs string forms.
+    """
+    client = SearchClient(endpoint, policy_index, AzureKeyCredential(key))
 
-    results_list = [r for r in results]
-    if not results_list:
-        return None
-    # convert the first result (SearchDocument) into a plain dict
-    return dict(results_list[0])
+    pid_str = str(policyid)
+    pid_is_int = False
+    try:
+        pid_int = int(policyid)
+        pid_is_int = True
+    except Exception:
+        pid_int = None
+
+    filters = [
+        f"id eq '{pid_str}'",  # common key field (string)
+        f"PolicyId eq '{pid_str}'",  # alternate field name (string)
+    ]
+    if pid_is_int:
+        filters.extend([
+            f"id eq {pid_int}",
+            f"PolicyId eq {pid_int}",
+        ])
+
+    for f in filters:
+        try:
+            results = client.search(filter=f)
+            results_list = [r for r in results]
+            if results_list:
+                return dict(results_list[0])
+        except Exception as e:
+            logging.debug("Policy lookup failed with filter %s: %s", f, e)
+
+    logging.warning("No policy found for id=%s using filters %s", policyid, filters)
+    return None
