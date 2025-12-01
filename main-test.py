@@ -60,7 +60,7 @@ def score_endpoint(req: ScoreRequest):
     # query_type 1: summary_tool with conversion
     if req.query_type == 1 and req.filename:
         try:
-            summary_data = summary_tool(req.filename)
+            summary_data = summary_tool(req.filename,req.language) #language
             converted = convert_to_original_format(json.dumps(summary_data, ensure_ascii=False))
             return ScoreResponse(answer=converted)
         except Exception as e:

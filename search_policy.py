@@ -88,7 +88,7 @@ Text:
     # combined_filter = language_filter
     # if tag_filter:
         # combined_filter = f"{language_filter} and {tag_filter}"
-        combined_filter = language_filter
+    combined_filter = language_filter
 
     vector_query = VectorizedQuery(kind="vector", vector=embedding, k_nearest_neighbors=1, fields="embedding")
 
@@ -97,7 +97,8 @@ Text:
         search_text=query,
         filter=combined_filter,
         vector_queries=[vector_query],
-        select="title,instruction"
+        select="title,instruction",
+        top=7
     )
 
     policies = []

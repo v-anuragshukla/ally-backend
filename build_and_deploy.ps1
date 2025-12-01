@@ -10,19 +10,26 @@ Example:
 #>
 [CmdletBinding()]
 param(
-  [string]$ResourceGroup      = 'fp-sandbox-ally-rg',
-  [string]$Location           = 'swedencentral',
-  [string]$ACRName            = 'fpsandboxallyregistrysc',
-  [string]$ContainerAppName   = 'score-api',
-  [string]$EnvironmentName    = 'score-env',
+  [string]$ResourceGroup      = 'rg-clz-prod-gwc-management-mdfc-export',
+  [string]$Location           = 'westeurope',
+  [string]$ACRName            = 'containerregdatev',
+  [string]$ContainerAppName   = 'containerapp-datev',
+  [string]$EnvironmentName    = 'container-env',
   [string]$ImageName          = 'fastapi-score',
-  [string]$ImageTag           = 'latest',
-  [string]$KeyVaultName       = 'fp-sandbox-ally-akv',
+  [string]$ImageTag           = '',  # Empty by default, will be auto-generated
+  [string]$KeyVaultName       = 'datev-key-vault',
   [switch]$HydrateEnvFromKeyVault = $true
 )
-
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+# Generate a unique tag if not provided
+if (-not $ImageTag -or $ImageTag -eq '') {
+    $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $randomId = -join ((48..57) + (97..122) | Get-Random -Count 6 | ForEach-Object { [char]$_ })
+    $ImageTag = "v-${timestamp}-${randomId}"
+    Write-Host "Auto-generated image tag: $ImageTag" -ForegroundColor Yellow
+}
 
 function Info($m){ Write-Host "[INFO] $m" -ForegroundColor Cyan }
 function Err ($m){ Write-Host "[ERR ] $m" -ForegroundColor Red }
@@ -34,6 +41,7 @@ if (-not (Test-Path './Dockerfile')) { Err 'Dockerfile not found.'; exit 1 }
 
 $imageRef = "${ImageName}:${ImageTag}"
 Info "Building image in ACR '$ACRName' with tag '$imageRef'..."
+Info "This unique image tag ensures a fresh deployment with no caching issues."
 az acr build --registry $ACRName --image $imageRef . | Out-Host
 
 $fullImage = "$ACRName.azurecr.io/${ImageName}:${ImageTag}"
@@ -65,17 +73,17 @@ if (-not $exists) {
 }
 
 # Assign managed identity pull permissions
-$principalId = az containerapp show --name $ContainerAppName --resource-group $ResourceGroup --query identity.principalId -o tsv
+#$principalId = az containerapp show --name $ContainerAppName --resource-group $ResourceGroup --query identity.principalId -o tsv
 $acrId = az acr show --name $ACRName --query id -o tsv
 
-if ($principalId) {
-  Info "Assigning AcrPull role to the container app identity..."
-  az role assignment create --assignee $principalId --role AcrPull --scope $acrId | Out-Null
-  Info "Waiting for role propagation..."
-  Start-Sleep -Seconds 60
-} else {
-  Err "No principalId found. Skipping managed identity assignment."
-}
+# if ($principalId) {
+#   Info "Assigning AcrPull role to the container app identity..."
+#   #az role assignment create --assignee $principalId --role AcrPull --scope $acrId | Out-Null
+#   Info "Waiting for role propagation..."
+#   Start-Sleep -Seconds 60
+# } else {
+#   Err "No principalId found. Skipping managed identity assignment."
+# }
 
 # Register the ACR with Container App using identity
 Info "Configuring registry config for managed identity access..."
@@ -84,7 +92,9 @@ az containerapp registry set --name $ContainerAppName --resource-group $Resource
 
 # Set Intent to use image
 Info "Updating Container App to use the new image..."
-az containerapp update --name $ContainerAppName --resource-group $ResourceGroup --image $fullImage | Out-Null
+$revisionSuffix = $ImageTag.Replace(":", "-").Replace(".", "-")
+Info "Creating new revision with suffix: $revisionSuffix"
+az containerapp update --name $ContainerAppName --resource-group $ResourceGroup --image $fullImage --revision-suffix $revisionSuffix | Out-Null
 
 if ($LASTEXITCODE -ne 0) {
   Err "Managed identity pull failed; falling back to admin credentials"
@@ -95,7 +105,7 @@ if ($LASTEXITCODE -ne 0) {
     --server "$ACRName.azurecr.io" --username $creds.username --password $creds.password | Out-Null
 
   Info "Retrying image update..."
-  az containerapp update --name $ContainerAppName --resource-group $ResourceGroup --image $fullImage | Out-Null
+  az containerapp update --name $ContainerAppName --resource-group $ResourceGroup --image $fullImage --revision-suffix $revisionSuffix | Out-Null
 }
 
 # Optionally configure Key Vault

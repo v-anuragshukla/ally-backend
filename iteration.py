@@ -33,8 +33,25 @@ def iterative_tool(filename: str, language: str) -> object:
     )
 
     # Step 1: Fetch all policy_ids (language filtering optional)
+    """
     instruction_results = list(instruction_client.search(search_text="*"))
-    # To filter by language, use: instruction_client.search(search_text="*", filter=f"language eq '{language}'")
+    # To filter by language, use: 
+    # instruction_client.search(search_text="*", filter=f"language eq '{language}'")
+    """
+
+    try:
+        #logging.info("x35")
+        logging.info("language : ")
+        logging.info(language)
+        instruction_results = list(instruction_client.search(search_text="*", filter=f"language eq '{language}'"))
+        #logging.info(instruction_results)  
+    except Exception as l35:
+        logging.info("Error in lang filter in iterative tool")
+        logging.info(l35)
+        instruction_results = list(instruction_client.search(search_text="*"))
+        #logging.info(instruction_results)
+    # To filter by language, use: 
+    # instruction_client.search(search_text="*", filter=f"language eq '{language}'")
 
     document_filter = f"filename eq '{filename}'"
     document_results = document_client.search(search_text="*", filter=document_filter)

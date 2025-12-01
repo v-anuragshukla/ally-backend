@@ -29,15 +29,15 @@ def policy_summary_tool(input_text: str, policy_list: list) -> object:
         raise RuntimeError("Missing required secret 'OPENAI_DEPLOYMENT' or 'OPENAI_MODEL'. Set it in Key Vault or env.")
 
     client = AzureOpenAI(azure_endpoint=endpoint, api_key=api_key, api_version=api_version)
-            # summarize the document provided by the user, the summary will be only on the policy items provided. Return the analysis in the following JSON format, the format is as follows: 
+    
+    # summarize the document provided by the user, the summary will be only on the policy items provided. Return the analysis in the following JSON format, the format is as follows: 
     prompt = '''
     This is the list of steps to follow to summarize the document provided by the user:
-    1. Summarize the document provided by the user
-    2. The summary will be only on the policy items provided in the list and will only summarize text with to compare with the policy items provided in the list
-    3. compare field will be the summary of the relevant policy item and the text provided for the comparison and emphasis on the compare
-    4. original_text field will be the original text from the document with no changes or eddits
-    5. all of the text will be in English
-    6. Return the output in the following JSON format, the format is as follows: {"PolicyItems": [
+    1. The summary should focus only on the policy items listed. Summarize only the text that is relevant for comparison with the policy items.
+    2. The compare field should contain a summary that highlights the relevant policy item and compares it with the corresponding content from the document, emphasizing any similarities or discrepancies.
+    3. The original_text field should include the original, unedited text extracted from the document.
+    4. All content should be in English.
+    5. Return the output in the following JSON format, the format is as follows: {"PolicyItems": [
     {"title": "Policy Title", 
      "summary": "Short Policy Summary based on Documnet only", 
      "compare": "Summary of the relevant policy item and the text provided for the comparison and emphasis on the compare", 
@@ -46,10 +46,11 @@ def policy_summary_tool(input_text: str, policy_list: list) -> object:
      "keyItems":"key Items from the document on this policy, importent key points like numbers, dates, and names", 
      "iscompliant": "yes/no"
      }]}
-    7. Compare the document with the policy items provided in the list and if the policy is been breached note it under the iscompliant field
-    8. original_policy field will be the original policy from the document with no changes or eddits
-    9. The policy items provided in the list are:
+    6. Compare the document content against the policy items provided. If any policy is violated or not followed, indicate this in the iscompliant field as a "no".
+    7. The original_policy field should include the original policy text from the document, with no changes or edits.
+    8. The policy items provided in the list are:
             ''' + str(policy_list)
+    
     openai_response = client.beta.chat.completions.parse(  
         model=model_deployment,
         messages=[  

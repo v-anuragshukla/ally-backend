@@ -72,7 +72,8 @@ def score_endpoint(req: ScoreRequest):
             exists = check_index_tool(req.filename)
             return ScoreResponse(answer={"Found": bool(exists)})
         except Exception as e:
-            return ScoreResponse(answer={"error": f"Error checking index for '{req.filename}': {e}"})
+            return ScoreResponse(answer={"Found": False})
+            #return ScoreResponse(answer={"error": f"Error checking index for '{req.filename}': {e}"})
  
     # query_type 10: iterative_tool
     if req.query_type == 10 and req.filename and req.language:
@@ -86,7 +87,7 @@ def score_endpoint(req: ScoreRequest):
     if req.query_type == 0 and req.question:
         try:
             policies = all_policies_tool()
-            summary_obj = policy_summary_tool(req.question, policies)
+            summary_obj = policy_summary_tool(req.question, policies, req.language)
             return ScoreResponse(answer=summary_obj)
         except Exception as e:
             return ScoreResponse(answer={"error": f"Error processing query_type 0: {e}"})

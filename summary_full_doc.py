@@ -55,6 +55,7 @@ def summary_tool(filename: str) -> List[dict]:
         entry = {
             "title": result.get("title"),
             "summary": result.get("summary"),
+            "paragraph": result.get("paragraph"),
             "keyphrases": result.get("keyphrases", []),
             "isCompliant": result.get("isCompliant", True),
             "CompliantCollection": result.get("CompliantCollection", []),
